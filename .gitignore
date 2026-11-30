@@ -18,3 +18,6 @@ TAGS
 .agent-shell
 .jdtls
 .cache/.jdtls*
+
+mise.local.toml
+.mise.toml

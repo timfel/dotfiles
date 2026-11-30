@@ -2,9 +2,6 @@
 [dotfiles]
 "~/.ssh/config" = { source = ".ssh/config", mode = "symlink" }
 
-[bootstrap.directories]
-"~/.config/Nextcloud" = {}
-
 [bootstrap.hooks]
 "pre-packages" = '''
 # use official flathub
@@ -12,6 +9,7 @@ if command -v flatpak >/dev/null 2>&1; then
   flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 fi
 # only copy the nextcloud.cfg template if we do not already have the config
+mkdir -p ~/.config/Nextcloud/
 if ! test -f ~/.config/Nextcloud/nextcloud.cfg; then
   cp ~/dotfiles/.config.templates/nextcloud.cfg ~/.config/Nextcloud/nextcloud.cfg
 fi

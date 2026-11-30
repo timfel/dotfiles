@@ -3,7 +3,7 @@
 
 [settings]
 experimental = true
-# Keep the lockfile limited to the platforms this configuration supports.
+idiomatic_version_file_enable_tools = ["ruby"]
 lockfile_platforms = ["linux-x64", "windows-x64"]
 dotfiles.root = "~/dotfiles"
 dotfiles.default_mode = "symlink"
@@ -46,6 +46,10 @@ EMAILPROXY_STATE = "{{ env.HOME }}/.local/state/emailproxy"
 "dnf:google-noto-emoji-fonts" = "latest"
 "dnf:dejavu-sans-fonts" = "latest"
 "dnf:dejavu-sans-mono-fonts" = "latest"
+"dnf:nextcloud-client" = "latest"
+"dnf:libpq-devel" = "latest"
+"dnf:postgresql" = "latest"
+"dnf:vips" = "latest"
 # Mail
 "apt:isync" = "latest"
 "apt:msmtp" = "latest"
