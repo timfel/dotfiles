@@ -71,8 +71,6 @@
    user = timfel
 [credential "https://github.com"]
    username = timfel
-	helper = 
-	helper = !/home/tim/.local/share/mise/installs/github-cli-cli/2.103.3/bin/gh auth git-credential
+   helper = !gh auth git-credential
 [credential "https://gist.github.com"]
-	helper = 
-	helper = !/home/tim/.local/share/mise/installs/github-cli-cli/2.103.3/bin/gh auth git-credential
+   helper = !gh auth git-credential
