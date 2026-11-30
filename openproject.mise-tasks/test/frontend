@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="All frontend unit tests (432 spec files - expect 30+ min)"
+cd frontend
+npx playwright install chromium
+npx ng test --watch=false

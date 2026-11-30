@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+#MISE description="Start postgres container (creates openproject_dev/_test on first volume init; idempotent)"
+podman-compose -f docker-compose.local-db.yml up -d

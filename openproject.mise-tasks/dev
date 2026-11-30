@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+#MISE description="Run the whole stack (rails + angular + worker + hocuspocus) at http://localhost:3000"
+mise run db && bin/dev

@@ -1,0 +1,21 @@
+# OpenProject local dev (personal, lives in dotfiles; included by
+# ~/dev/openproject/mise.local.toml; tasks in ~/dotfiles/openproject.mise-tasks/).
+# Fresh setup (machine already has your global mise config):
+#   cd ~/dev/openproject && mise run setup
+#   mise run dev                     # http://localhost:3000 (admin/admin)
+# NOTE: podman is a dnf package below (rootless podman needs /etc/containers,
+# so it must stay a system package, not a mise tool).
+# NOTE: use podman-compose, not `docker compose` via the podman socket - the
+# Docker API sets oom_score_adj, which rootless crun refuses and breaks exec/attach.
+[tools]
+node = "24"                      # package.json requires ^24.22.1 (no version file for node)
+python = "3"                     # needed by the pypi: backend below
+overmind = "latest"              # powers bin/dev
+"pypi:podman-compose" = "latest"
+
+[bootstrap.packages]
+# merges cleanly with the same keys in the global mise config
+"dnf:podman" = "latest"
+"dnf:libpq-devel" = "latest"
+"dnf:postgresql" = "latest"
+"dnf:vips" = "latest"

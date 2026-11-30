@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+#MISE description="Everything from a fresh clone: system pkgs + tools + files + db + deps + seed + test schema"
+mise bootstrap --only packages
+mise install
+mise run files
+mise run db
+bin/setup_dev
+RAILS_ENV=development bin/rails db:seed
+RAILS_ENV=test bin/rails db:test:prepare

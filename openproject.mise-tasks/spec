@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+#MISE description="Backend tests, e.g.: mise run spec spec/models/user_spec.rb (extra args go to rspec)"
+mise run db >/dev/null
+bundle exec rspec "$@"
