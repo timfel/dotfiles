@@ -74,6 +74,7 @@ EMAILPROXY_STATE = "{{ env.HOME }}/.local/state/emailproxy"
 "flatpak-user:org.mozilla.firefox" = "latest"
 "flatpak-user:org.chromium.Chromium" = "latest"
 "flatpak-user:org.keepassxc.KeePassXC" = "latest"
+"flatpak-user:im.riot.Riot" = "latest"
 
 # Current defaults. Projects can override any of these in their own mise.toml.
 [tools]
@@ -163,27 +164,28 @@ pre-dotfiles = "git submodule update --init --recursive"
 "~/.gemrc" = { source = ".gemrc", mode = "symlink" }
 "~/.gitconfig" = { source = ".gitconfig", mode = "symlink" }
 "~/.gitignore" = { source = ".gitignore", mode = "symlink" }
+"~/.gnupg/gpg-agent.conf" = {}
 "~/.hermes" = { source = ".hermes", mode = "symlink-each" }
 "~/.hgrc" = { source = ".hgrc", mode = "symlink" }
 "~/.i3" = { source = ".i3", mode = "symlink-each" }
 "~/.irbrc" = { source = ".irbrc", mode = "symlink" }
 # The emacs desktop link contains fully qualified paths
-"~/.local/share/applications/Emacs.desktop" = { source = "Emacs.desktop.template", mode = "template", os = ["linux"] }
+"~/.local/share/applications/Emacs.desktop" = { source = "Emacs.desktop.template", mode = "template" }
 # This is the Breeze theme with Modus Operandi Tinted window decorations, for a fanzy emacs look
-"~/.local/share/color-schemes/BreezeModusOperandiTinted.colors" = { os = ["linux"], mode = "symlink" }
+"~/.local/share/color-schemes/BreezeModusOperandiTinted.colors" = { mode = "symlink" }
 # Flatpak browser policy extension points. The directory symlink is intentional: Flatpak cannot resolve a symlink on an individual policy file while mounting it.
-"~/.local/share/flatpak/extension/org.chromium.Chromium.Extension.dotfiles/aarch64/1" = { source = "chromium/flatpak-extension", mode = "symlink", os = ["linux"] }
-"~/.local/share/flatpak/extension/org.chromium.Chromium.Extension.dotfiles/x86_64/1" = { source = "chromium/flatpak-extension", mode = "symlink", os = ["linux"] }
-"~/.local/share/flatpak/extension/org.mozilla.firefox.systemconfig/aarch64/stable" = { source = "firefox/flatpak-systemconfig", mode = "symlink", os = ["linux"] }
-"~/.local/share/flatpak/extension/org.mozilla.firefox.systemconfig/x86_64/stable" = { source = "firefox/flatpak-systemconfig", mode = "symlink", os = ["linux"] }
+"~/.local/share/flatpak/extension/org.chromium.Chromium.Extension.dotfiles/aarch64/1" = { source = "chromium/flatpak-extension", mode = "symlink" }
+"~/.local/share/flatpak/extension/org.chromium.Chromium.Extension.dotfiles/x86_64/1" = { source = "chromium/flatpak-extension", mode = "symlink" }
+"~/.local/share/flatpak/extension/org.mozilla.firefox.systemconfig/aarch64/stable" = { source = "firefox/flatpak-systemconfig", mode = "symlink" }
+"~/.local/share/flatpak/extension/org.mozilla.firefox.systemconfig/x86_64/stable" = { source = "firefox/flatpak-systemconfig", mode = "symlink" }
 "~/.m2" = { source = ".m2", mode = "symlink-each" }
 "~/.mambarc" = { source = ".mambarc", mode = "symlink" }
 "~/.mavenrc" = { source = ".mavenrc", mode = "symlink" }
 # "~/.config/autostart/emailproxy.desktop" = { source = "autostart/emailproxy.desktop", mode = "symlink", os = ["linux"] }
 # "~/.local/share/applications/emailproxy.desktop" = { source = "autostart/emailproxy.desktop", mode = "symlink", os = ["linux"] }
-"~/.mbsyncrc" = { source = ".mbsyncrc", mode = "symlink", os = ["linux"] }
-"~/.msmtprc" = { source = ".msmtprc", mode = "symlink", os = ["linux"] }
-"~/.notmuch-config" = { source = ".notmuch-config", mode = "template", os = ["linux"] }
+# "~/.mbsyncrc" = { source = ".mbsyncrc", mode = "symlink", os = ["linux"] }
+# "~/.msmtprc" = { source = ".msmtprc", mode = "symlink", os = ["linux"] }
+# "~/.notmuch-config" = { source = ".notmuch-config", mode = "template", os = ["linux"] }
 "~/.pdbrc" = { source = ".pdbrc", mode = "symlink" }
 "~/.pi/agent/models.json" = {}
 "~/.screenrc" = { source = ".screenrc", mode = "symlink" }
@@ -194,9 +196,9 @@ pre-dotfiles = "git submodule update --init --recursive"
 "~/.vimrc" = { source = ".vimrc", mode = "symlink" }
 "~/.xbindkeysrc" = { source = ".xbindkeysrc", mode = "symlink" }
 "~/.xinitrc" = { source = ".xinitrc", mode = "symlink" }
-"~/Documents/WindowsPowerShell/Microsoft.PowerShell_profile.ps1" = { source = "profile.ps1", mode = "symlink", os = ["windows"] }
+"~/Documents/WindowsPowerShell/Microsoft.PowerShell_profile.ps1" = { source = "profile.ps1", mode = "symlink" }
 # Firefox reads this user-level plist on macOS; Chromium is installed by the bootstrap task into its managed-preferences location.
-"~/Library/Preferences/org.mozilla.firefox.plist" = { source = "firefox/macos/org.mozilla.firefox.plist", mode = "symlink", os = ["macos"] }
+"~/Library/Preferences/org.mozilla.firefox.plist" = { source = "firefox/macos/org.mozilla.firefox.plist", mode = "symlink" }
 "~/bin" = { source = "bin", mode = "symlink-each" }
 "~/texmf" = { source = "texmf", mode = "symlink" }
 

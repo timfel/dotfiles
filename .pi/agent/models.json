@@ -1,7 +1,7 @@
 {
     "providers": {
         "local": {
-            "baseUrl": "http://192.168.178.32:8080/v1",
+            "baseUrl": "http://strixhalo:8080/v1",
             "api": "openai-completions",
             "apiKey": "qwen3.8-flash",
             "models": [

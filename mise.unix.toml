@@ -18,6 +18,7 @@ fi
 # make sure flatpak firefox has all the permissions
 if command -v flatpak >/dev/null 2>&1; then
   flatpak override --user --device=all org.mozilla.firefox || true
+  flatpak override --user --talk-name=org.kde.kwalletd6 im.riot.Riot
 fi
 """
 "pre-dotfiles" = '''
