@@ -220,6 +220,8 @@ alias gitap="git add --patch"
 alias gitciam="git commit --amend -m"
 alias gitcim="git commit -m"
 
+alias wllm="ssh strixhalo 'tail -f /home/tim/.local/state/lemonade-router/launcher-a312a9c1a9d0.log'"
+
 # alias vi="$EDITOR"
 # alias em="$EMACS -n"
 

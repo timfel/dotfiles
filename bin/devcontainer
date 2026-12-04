@@ -1,0 +1,20 @@
+#!/bin/bash
+
+script_dir="$(cd "$(dirname "$0")" && pwd)"
+path_without_this="${PATH//:$script_dir:/:}"
+path_without_this="${path_without_this#$script_dir:}"
+path_without_this="${path_without_this%:$script_dir}"
+real_devcontainer=$(PATH="$path_without_this" command -v devcontainer)
+
+if [ -z "$real_devcontainer" ]; then
+    echo "Error: no devcontainer found on PATH after $script_dir" >&2
+    exit 1
+fi
+
+if [ $# -eq 1 ]; then
+    if [ "$1" == "rebuild" ]; then
+        exec "$real_devcontainer" up --remove-existing-container
+    fi
+fi
+
+exec "$real_devcontainer" "$@"

@@ -291,6 +291,12 @@ aube = { path = ".mise/locks/npm-agentclientprotocol-codex-acp/2.12.1", digest =
 backend = "npm:@agentclientprotocol/codex-acp"
 specifiers = ["latest"]
 
+[[tools."npm:@devcontainers/cli"]]
+version = "0.91.0"
+aube = { path = ".mise/locks/npm-devcontainers-cli/0.91.0", digest = "sha256:95766e5b4b0ce6661ee04aa534e4a549d82b312723ca778b5e98968d398f0741" }
+backend = "npm:@devcontainers/cli"
+specifiers = ["latest"]
+
 [[tools."npm:bash-language-server"]]
 version = "5.8.1"
 aube = { path = ".mise/locks/npm-bash-language-server/5.8.1", digest = "sha256:8884e71e19a3bb70df45b356a06194f6c0cf3e99f83f1332f8ca26a62eacb6ef" }
