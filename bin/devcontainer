@@ -1,20 +1,121 @@
 #!/bin/bash
+# Wrapper around the devcontainer CLI: gives each checkout of a repo its own
+# compose project -> so worktrees do not silently share containers
 
-script_dir="$(cd "$(dirname "$0")" && pwd)"
-path_without_this="${PATH//:$script_dir:/:}"
-path_without_this="${path_without_this#$script_dir:}"
-path_without_this="${path_without_this%:$script_dir}"
-real_devcontainer=$(PATH="$path_without_this" command -v devcontainer)
+banner() {
+    cat >&2 <<'EOF'
+Running devcontainer wrapper.
 
-if [ -z "$real_devcontainer" ]; then
-    echo "Error: no devcontainer found on PATH after $script_dir" >&2
-    exit 1
-fi
+Extra commands:
+  devcontainer status   show this checkout's stack and same-name conflicts
+  devcontainer rebuild  wipe this checkout's containers and volumes, then up
+EOF
+}
+banner
 
-if [ $# -eq 1 ]; then
-    if [ "$1" == "rebuild" ]; then
-        exec "$real_devcontainer" up --remove-existing-container
+dc_bin="$HOME/.local/opt/devcontainer/bin/devcontainer"
+run_cli() {
+    if [ ! -x "$dc_bin" ]; then
+        command -v npm >/dev/null || { echo "Error: npm needed to install @devcontainers/cli" >&2; exit 1; }
+        echo "Installing @devcontainers/cli into $HOME/.local/opt/devcontainer (one-time)..." >&2
+        npm install -g --prefix "$HOME/.local/opt/devcontainer" @devcontainers/cli >&2 || exit 1
     fi
+    exec "$dc_bin" "$@"
+}
+
+cmd=""
+ws="$PWD"
+rest=()
+while [ $# -gt 0 ]; do
+    case "$1" in
+        status) cmd=status ;;
+        up) cmd=up; rest+=("$1") ;;
+        rebuild) cmd=rebuild ;;
+        --workspace-folder) ws="$2"; rest+=("$1" "$2"); shift ;;
+        --workspace-folder=*) ws="${1#*=}"; rest+=("$1") ;;
+        *) rest+=("$1") ;;
+    esac
+    shift
+done
+
+ws=$(realpath "$ws" 2>/dev/null || echo "$ws")
+ws_base=$(basename "$ws")
+proj="dc-$(printf %s "$ws" | sha1sum | cut -c1-8)"
+[ -n "${COMPOSE_PROJECT_NAME:-}" ] && proj="$COMPOSE_PROJECT_NAME"
+
+known_stacks() {
+    docker ps -a --format '{{.Label "com.docker.compose.project"}}|{{.Label "com.docker.compose.project.config_files"}}' |
+        awk -F'|' '
+        $1 != "" {
+            split($2, f, ",")
+            if (f[1] !~ /\/docker-compose\.ya?ml$/) next
+            tree = f[1]
+            if (tree ~ /\/\.devcontainer\/docker-compose\.ya?ml$/)
+                sub(/\/\.devcontainer\/docker-compose\.ya?ml$/, "", tree)
+            else
+                sub(/\/[^\/]+$/, "", tree)
+            if (tree ~ /^\//) print $1, tree
+        }'
+}
+
+stop_stack() {
+    local ids vols
+    ids=$(docker ps -aq --filter "label=com.docker.compose.project=$1")
+    [ -z "$ids" ] && return
+    vols=$(docker inspect -f '{{range .Mounts}}{{if eq .Type "volume"}}{{.Name}}{{println}}{{end}}{{end}}' $ids 2>/dev/null)
+    docker rm -f $ids >/dev/null
+    if [ "$2" = volumes ]; then
+        docker volume ls -qf "label=com.docker.compose.project=$1" | xargs -r docker volume rm >/dev/null 2>&1
+        printf '%s\n' $vols | grep -E '^[0-9a-f]{64}$' | xargs -r docker volume rm >/dev/null 2>&1
+    fi
+}
+
+stack_counts() { # <project> -> "running total"
+    echo "$(docker ps -q --filter "label=com.docker.compose.project=$1" | wc -l) $(docker ps -aq --filter "label=com.docker.compose.project=$1" | wc -l)"
+}
+
+if [ "$cmd" = status ]; then
+    echo "This checkout:  $ws"
+    echo "Compose project: $proj"
+    read -r running total <<<"$(stack_counts "$proj")"
+    case "$total" in
+        0) echo "This stack:     never created" ;;
+        *) echo "This stack:     $running of $total containers running" ;;
+    esac
+    echo
+    found=0
+    while read -r p tree; do
+        [ "$p" = "$proj" ] && continue
+        [ "$(basename "$tree")" = "$ws_base" ] || continue
+        found=1
+        read -r r t <<<"$(stack_counts "$p")"
+        echo "Conflict:       $p — from $tree — $r of $t containers running"
+    done < <(known_stacks | sort -u)
+    [ "$found" = 0 ] && echo "Conflicts:      none (no stacks of other '$ws_base' trees)"
+    exit 0
 fi
 
-exec "$real_devcontainer" "$@"
+if [ -z "$cmd" ]; then
+    run_cli "${rest[@]}"
+fi
+
+if ls "$ws/.devcontainer/docker-compose.y"??ml >/dev/null 2>&1; then
+    export COMPOSE_PROJECT_NAME="$proj"
+    while read -r p tree; do
+        [ "$p" = "$proj" ] && continue
+        [ "$(basename "$tree")" = "$ws_base" ] || continue
+        echo "Stopping conflicting devcontainer stack: $p (from $tree)" >&2
+        stop_stack "$p" none
+    done < <(known_stacks | sort -u)
+    [ "$cmd" = rebuild ] && stop_stack "$proj" volumes
+else
+    echo "No .devcontainer/docker-compose.yaml found in $ws — running unmanaged." >&2
+fi
+
+if [ "$cmd" = up ]; then
+    run_cli "${rest[@]}"
+fi
+if [ -n "${rest[*]}" ] && [[ ! " ${rest[*]} " =~ workspace-folder ]]; then
+    rest+=(--workspace-folder "$ws")
+fi
+run_cli up --remove-existing-container "${rest[@]}"

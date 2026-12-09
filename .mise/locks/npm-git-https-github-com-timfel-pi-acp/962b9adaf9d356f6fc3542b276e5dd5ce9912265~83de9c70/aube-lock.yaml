@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       pi-acp:
-        specifier: git+https://github.com/timfel/pi-acp#e6aa38444fe7292221ef66661a560f74a8513cf0
-        version: https://github.com/timfel/pi-acp#e6aa38444fe7292221ef66661a560f74a8513cf0
+        specifier: git+https://github.com/timfel/pi-acp#962b9adaf9d356f6fc3542b276e5dd5ce9912265
+        version: https://codeload.github.com/timfel/pi-acp/tar.gz/962b9adaf9d356f6fc3542b276e5dd5ce9912265
 
 packages:
 
@@ -19,8 +19,8 @@ packages:
     peerDependencies:
       zod: ^3.25.0 || ^4.0.0
 
-  cross-spawn@7.0.6:
-    resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
+  cross-spawn@7.1.2:
+    resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
     engines: {node: '>= 8'}
 
   isexe@2.0.0:
@@ -30,8 +30,9 @@ packages:
     resolution: {integrity: sha512-ojmeN0qd+y0jszEtoY48r0Peq5dwMEkIlCOu6Q5f41lfkswXuKtYrhgoTpLnyIcHm24Uhqx+5Tqm2InSwLhE6Q==}
     engines: {node: '>=8'}
 
-  pi-acp@https://github.com/timfel/pi-acp#e6aa38444fe7292221ef66661a560f74a8513cf0:
-    resolution: {commit: e6aa38444fe7292221ef66661a560f74a8513cf0, repo: https://github.com/timfel/pi-acp, type: git}
+  pi-acp@https://codeload.github.com/timfel/pi-acp/tar.gz/962b9adaf9d356f6fc3542b276e5dd5ce9912265:
+    resolution: {gitHosted: true, integrity: sha512-c1xCfSc4SHA5ouvTcHj5t455PKXhW/BNkiwjGYJdQ6zkMg53bELC0Q5lDIhDkbv4xsIPbGAuwG/r3lZF72wlYQ==, tarball: https://codeload.github.com/timfel/pi-acp/tar.gz/962b9adaf9d356f6fc3542b276e5dd5ce9912265}
+    version: 0.0.35
 
   shebang-command@2.0.0:
     resolution: {integrity: sha512-kHxr2zZpYtdmrN1qDjrrX/Z1rR1kG8Dx+gkpK1G4eXmvXswmcE1hTWBWYUzlraYw1/yZp6YuDY77YtvbN0dmDA==}
@@ -55,7 +56,7 @@ snapshots:
     dependencies:
       zod: 3.25.76
 
-  cross-spawn@7.0.6:
+  cross-spawn@7.1.2:
     dependencies:
       path-key: 3.1.1
       shebang-command: 2.0.0
@@ -65,10 +66,10 @@ snapshots:
 
   path-key@3.1.1: {}
 
-  pi-acp@https://github.com/timfel/pi-acp#e6aa38444fe7292221ef66661a560f74a8513cf0:
+  pi-acp@https://codeload.github.com/timfel/pi-acp/tar.gz/962b9adaf9d356f6fc3542b276e5dd5ce9912265:
     dependencies:
       '@agentclientprotocol/sdk': 0.26.0(zod@3.25.76)
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.2
       zod: 3.25.76
 
   shebang-command@2.0.0:

@@ -7,6 +7,6 @@
     }
   },
   "dependencies": {
-    "pi-acp": "git+https://github.com/timfel/pi-acp#e6aa38444fe7292221ef66661a560f74a8513cf0"
+    "pi-acp": "git+https://github.com/timfel/pi-acp#962b9adaf9d356f6fc3542b276e5dd5ce9912265"
   }
 }

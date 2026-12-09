@@ -304,8 +304,8 @@ backend = "npm:bash-language-server"
 specifiers = ["latest"]
 
 [[tools."npm:git+https://github.com/timfel/pi-acp"]]
-version = "e6aa38444fe7292221ef66661a560f74a8513cf0"
-aube = { path = ".mise/locks/npm-git-https-github-com-timfel-pi-acp/e6aa38444fe7292221ef66661a560f74a8513cf0~83de9c70", digest = "sha256:27910d7020dde03e313689aae7bb937ea6d8e683114456b11b9e189812a03e7c" }
+version = "962b9adaf9d356f6fc3542b276e5dd5ce9912265"
+aube = { path = ".mise/locks/npm-git-https-github-com-timfel-pi-acp/962b9adaf9d356f6fc3542b276e5dd5ce9912265~83de9c70", digest = "sha256:bcff296b94922bd0551b23aa62a53e8874aea56e68504549f07dca1ad353d361" }
 backend = "npm:git+https://github.com/timfel/pi-acp"
 specifiers = ["latest"]
 
