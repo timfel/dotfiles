@@ -238,6 +238,26 @@ checksum_source = "mise-versions"
 url = "https://github.com/jbangdev/jbang/releases/download/v0.143.0/jbang.zip"
 url_api = "https://api.github.com/repos/jbangdev/jbang/releases/assets/692320237"
 
+[[tools."llama.cpp"]]
+version = "13083"
+backend = "github:ggml-org/llama.cpp"
+specifiers = ["latest"]
+
+[tools."llama.cpp".options]
+version_prefix = "b"
+
+[tools."llama.cpp"."platforms.linux-x64"]
+checksum = "sha256:2616602ba94944dd0e00bcf740cea3ab6547a2dcc60879168c27993e64caf78d"
+url = "https://github.com/ggml-org/llama.cpp/releases/download/b13083/llama-b13083-bin-ubuntu-x64.tar.gz"
+url_api = "https://api.github.com/repos/ggml-org/llama.cpp/releases/assets/852310090"
+provenance = "github-attestations"
+
+[tools."llama.cpp"."platforms.windows-x64"]
+checksum = "sha256:0401bb6f108bbeec905d55883cf9406cf2407edbb7220ed6f8f74811388b304c"
+url = "https://github.com/ggml-org/llama.cpp/releases/download/b13083/llama-b13083-bin-win-cpu-x64.zip"
+url_api = "https://api.github.com/repos/ggml-org/llama.cpp/releases/assets/852310335"
+provenance = "github-attestations"
+
 [[tools.lsd]]
 version = "1.2.0"
 backend = "aqua:lsd-rs/lsd"
@@ -289,12 +309,6 @@ provenance = "github-attestations"
 version = "2.12.1"
 aube = { path = ".mise/locks/npm-agentclientprotocol-codex-acp/2.12.1", digest = "sha256:0305c4f1aa5009330284ff3f19d788ffbd8d32e7e1c7cfa010c5cea531375cd0" }
 backend = "npm:@agentclientprotocol/codex-acp"
-specifiers = ["latest"]
-
-[[tools."npm:@devcontainers/cli"]]
-version = "0.91.0"
-aube = { path = ".mise/locks/npm-devcontainers-cli/0.91.0", digest = "sha256:95766e5b4b0ce6661ee04aa534e4a549d82b312723ca778b5e98968d398f0741" }
-backend = "npm:@devcontainers/cli"
 specifiers = ["latest"]
 
 [[tools."npm:bash-language-server"]]

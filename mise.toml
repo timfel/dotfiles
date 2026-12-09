@@ -130,6 +130,7 @@ sd = { version = "latest", os = ["windows"] }
 # "pypi:emailproxy" = { version = "latest", extras = ["gui"], with = ["PyGObject"], "os" = ["linux"] }
 "pypi:ical2orgpy" = "latest"
 difftastic = "latest"
+"llama.cpp" = { version = "latest", lazy = true }
 
 [bootstrap.repos]
 "~/.emacs.d" = { url = "https://github.com/timfel/.emacs.d.git" }
