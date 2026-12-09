@@ -29,6 +29,29 @@
                             "reasoning_effort": { "$var": "thinking.effort", "omitWhenOff": true }
                         }
                     }
+                },
+                {
+                    "id": "flash-next-gufo",
+                    "name": "Qwen3.8 Flash Next (gufo v0.41.0)",
+                    "reasoning": true,
+                    "input": ["text", "image"],
+                    "contextWindow": 262144,
+                    "maxTokens": 32768,
+                    "thinkingLevelMap": {
+                        "off": "none",
+                        "minimal": null,
+                        "low": "low",
+                        "medium": "medium",
+                        "high": null,
+                        "xhigh": "xhigh",
+                        "max": null
+                    },
+                    "samplingParams": {
+                        "reasoning_budget_tokens": 8192
+                    },
+                    "compat": {
+                        "thinkingFormat": "openai"
+                    }
                 }
             ]
         }

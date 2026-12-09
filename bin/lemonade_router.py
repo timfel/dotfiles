@@ -50,6 +50,24 @@ SYSTEMD / BOOT
   is also refreshed as /usr/local/bin/lemonade-router-uv, giving systemd a
   system-labelled executable for the initial process launch.
 
+  LOCKED MEMORY
+  GPU engines on unified memory (llama.cpp/ROCm, gufo) want unlimited locked
+  memory, otherwise GPU work can stall for seconds while the kernel compacts
+  movable pages. Unless CONFIG['service_memlock'] is False, --ensure-service
+  sets it in BOTH places that matter, and nothing else:
+    * LimitMEMLOCK=infinity in the generated unit, inherited by every launcher.
+    * /etc/security/limits.d/99-lemonade-router.conf granting the router user
+      unlimited memlock, for LOGIN SHELLS and hand-run launchers. systemd units
+      ignore limits.d, and PAM never applies to an already running session, so
+      the new login-shell value needs a fresh login (check: ulimit -l).
+  Both files are owned by root and only rewritten when they carry this script's
+  marker; a foreign file at either path is reported and left alone. Verify what
+  a running engine actually got, not what the shell says:
+    grep -i locked /proc/$(pgrep -o llama-server)/limits   # or pgrep -o gufo
+  To revoke, set service_memlock=False and rerun --ensure-service: the unit line
+  disappears on regeneration. The limits.d file is then left in place for you to
+  review/remove, because other tools may legitimately have edited it.
+
   The unit runs as your user, with HOME set, a minimal PATH, and available
   render/video groups for boot-time GPU access. It uses an absolute uv path to
   resolve the PEP 723 environment, not a temporary Python virtualenv. Shell
@@ -221,6 +239,10 @@ CONFIG = {
     "lemonade_api_key": os.environ.get("LEMONADE_API_KEY"),
     "api_key": os.environ.get("LEMONADE_ROUTER_API_KEY", os.environ.get("LEMONADE_API_KEY")),
     "state_dir": "~/.local/state/lemonade-router",
+    # --ensure-service raises locked memory for GPU engines: LimitMEMLOCK in the
+    # unit and a login-shell limits.d file. Set False to opt out; see LOCKED
+    # MEMORY in --help.
+    "service_memlock": True,
     "max_body_mib": 256,  # routed JSON buffer limit, including pasted image data
     "connect_timeout": 10,
     "read_timeout": 1800,  # maximum silence on HTTP upstreams, not total duration
@@ -342,6 +364,46 @@ CONFIG = {
             },
             "load_options": {},
         },
+        "flash-next-gufo": {
+            # gufo v0.41.0, the native host binary (NOT the gufo:rocm container
+            # backend). See ~/StrixSetup/GUFO-NATIVE.md for the install, the ICU 76
+            # sidecar, the update script and the memlock/NPU notes.
+            # Weights: gufo model install flash-next-q4 -> ~/.local/share/gufo/models
+            # The launcher execs `gufo serve llm` and maps --alias to
+            # --served-model-name; gufo defaults to its native 262144 context and
+            # an automatic RAM cache (half of free RAM, max 32 GiB).
+            "enabled": True,
+            "host": "127.0.0.1",
+            "port": 8885,
+            "api_prefix": "/v1",
+            "health_path": "/health",  # gufo also serves /ready
+            "startup_timeout": 900,
+            # gufo resolves an installed model ID and finds the mmproj beside the
+            # weights (which unpack under UD-Q4_K_XL/), so do not hand-write the
+            # shard path here. Speculation is NOT auto-enabled by --model: the
+            # DFlash2 drafter must be requested or load logs speculative=off, which
+            # would unfairly lose to nathanw's --spec-type draft-mtp,ngram-mod.
+            "command": [
+                "/home/tim/StrixSetup/gufo-v0.41.0/run-gufo.sh",
+                "--model", "flash-next-q4",
+                "--speculative", "dflash2",
+                "--dflash-model",
+                "/home/tim/.local/share/gufo/models/flash-next-q4/"
+                "Qwen3.8-Flash-Next-DFlash2-Q4_K_M.gguf",
+                "--host", "{host}",
+                "--port", "{port}",
+                "--alias", "{model}",
+            ],
+            "cwd": None,
+            "env": {},
+            "api_key": None,
+            "metadata": {
+                "labels": ["chat", "tool-calling", "code", "agent"],
+                "recipe": "llamacpp",
+                "max_context_window": 262144,
+            },
+            "load_options": {},
+        },
     },
     "updates": {
         "interval_days": 7,
@@ -381,6 +443,8 @@ SERVICE_UNIT_DIR = Path("/etc/systemd/system")
 SERVICE_UV_PATH = Path("/usr/local/bin/lemonade-router-uv")
 SERVICE_MARKER = "# Managed by lemonade_router.py --ensure-service"
 SERVICE_ENV_KEYS = ("LEMONADE_API_KEY", "LEMONADE_ROUTER_API_KEY", "LEMONADE_ADMIN_API_KEY", "GITHUB_TOKEN")
+SERVICE_PAM_LIMITS_PATH = Path("/etc/security/limits.d/99-lemonade-router.conf")
+PAM_LIMITS_MARKER = "# Managed by lemonade_router.py --ensure-service"
 
 
 class RouterError(Exception):
@@ -1453,9 +1517,10 @@ def systemd_path(value):
 
 
 def service_unit(user, uv, script, environment_file, *, log_level="INFO", local_lemonade=True,
-                gpu_groups=(), selinux_context=None):
+                gpu_groups=(), selinux_context=None, memlock=True):
     home = Path(user.pw_dir)
     selinux_line = f"SELinuxContext={selinux_context}\n" if selinux_context else ""
+    memlock_line = "LimitMEMLOCK=infinity\n" if memlock else ""
     path = ":".join(str(p) for p in (
         uv.parent, home / ".local/bin", home / "bin", Path("/usr/local/sbin"),
         Path("/usr/local/bin"), Path("/usr/sbin"), Path("/usr/bin"), Path("/sbin"), Path("/bin"),
@@ -1490,7 +1555,7 @@ Restart=on-failure
 RestartSec=5
 KillMode=mixed
 TimeoutStopSec=2h
-UMask=0077
+{memlock_line}UMask=0077
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=lemonade-router
@@ -1513,6 +1578,45 @@ def private_file(path, data, *, replace=True):
         with os.fdopen(fd, "wb") as stream:
             stream.write(data)
         os.replace(temporary, path)
+    finally:
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(temporary)
+    return True
+
+
+def pam_limits_data(user):
+    """limits.d entry for login shells; systemd units use LimitMEMLOCK instead."""
+    return (
+        f"{PAM_LIMITS_MARKER}\n"
+        "# Unlimited locked memory for unified-memory GPU inference (llama.cpp/ROCm,\n"
+        "# gufo). This covers login shells and hand-run launchers only: systemd units\n"
+        "# ignore limits.d and set LimitMEMLOCK=infinity instead. Needs a fresh login.\n"
+        f"{user.pw_name} - memlock unlimited\n"
+    )
+
+
+def root_installed_file(sudo, install, path, data, marker):
+    """Install a root-owned file with sudo, never replacing content we do not own."""
+    path = Path(path)
+    if path.is_symlink():
+        raise RuntimeError(f"Refusing to write through a symlink: {path}")
+    try:
+        current = path.read_text()
+    except FileNotFoundError:
+        current = None
+    except OSError as error:
+        raise RuntimeError(f"Cannot read {path}: {error}")
+    if current is not None and marker not in current:
+        print(f"Left an unrelated file alone: {path}")
+        return False
+    if current == data:
+        return False
+    fd, temporary = tempfile.mkstemp(prefix="lemonade-router-limits-")
+    try:
+        with os.fdopen(fd, "w") as stream:
+            stream.write(data)
+        subprocess.run([sudo, install, "-o", "root", "-g", "root", "-m", "0644",
+                        temporary, str(path)], check=True)
     finally:
         with contextlib.suppress(FileNotFoundError):
             os.unlink(temporary)
@@ -1568,9 +1672,10 @@ def ensure_service(config, *, log_level="INFO"):
     ).stdout.strip() == "Enforcing":
         selinux_context = "system_u:system_r:unconfined_service_t:s0"
     service_uv = SERVICE_UV_PATH
+    memlock = bool(config.get("service_memlock", True))
     unit = service_unit(user, service_uv, script, environment_file, log_level=log_level,
                         local_lemonade=router.lemonade.host in {"127.0.0.1", "localhost", "::1"},
-                        gpu_groups=gpu_groups, selinux_context=selinux_context)
+                        gpu_groups=gpu_groups, selinux_context=selinux_context, memlock=memlock)
     # Validate quoting/environment BEFORE doing any writes or requesting sudo.
     environment = "# Optional environment for lemonade-router.service (not a shell script).\n"
     for key in SERVICE_ENV_KEYS:
@@ -1593,11 +1698,23 @@ def ensure_service(config, *, log_level="INFO"):
         finally:
             with contextlib.suppress(FileNotFoundError):
                 os.unlink(temporary)
+    # Locked memory: the unit covers launchers the router starts; limits.d covers
+    # login shells, where hand-run engines live. PAM files are root-owned and are
+    # only rewritten when they already carry our marker.
+    if memlock:
+        pam_state = "written" if root_installed_file(
+            tools["sudo"], tools["install"], SERVICE_PAM_LIMITS_PATH,
+            pam_limits_data(user), PAM_LIMITS_MARKER) else "unchanged"
+    else:
+        pam_state = "disabled by CONFIG['service_memlock']"
     subprocess.run([tools["sudo"], tools["systemctl"], "daemon-reload"], check=True)
     subprocess.run([tools["sudo"], tools["systemctl"], "enable", SERVICE_NAME], check=True)
     print(f"Installed/enabled {SERVICE_NAME} for boot, running as {user.pw_name} (UID {user.pw_uid}).")
     print(f"Installed script/CONFIG: {script}")
     print(f"Environment: {environment_file} ({'created with current API keys/token, if set' if env_created else 'preserved'}, mode 0600)")
+    print(f"Locked memory: LimitMEMLOCK={'infinity' if memlock else 'not set'} in the unit; "
+          f"{SERVICE_PAM_LIMITS_PATH} {pam_state} (login shells need a fresh login)")
+    print("  Verify a running engine, not the shell: grep -i locked /proc/$(pgrep -o llama-server)/limits")
     print("No running service was started or restarted. Stop a manual router first, then:")
     print(f"  sudo systemctl start {SERVICE_NAME}    # or restart, when idle, to apply changes")
     print(f"  journalctl -u {SERVICE_NAME} -f")
