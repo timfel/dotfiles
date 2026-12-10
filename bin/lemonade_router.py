@@ -390,6 +390,12 @@ CONFIG = {
                 "--dflash-model",
                 "/home/tim/.local/share/gufo/models/flash-next-q4/"
                 "Qwen3.8-Flash-Next-DFlash2-Q4_K_M.gguf",
+                # RAM headroom: reserve leaves ~10 GiB for the OS and makes the
+                # cache give memory back under pressure; the disk tier demotes
+                # evicted checkpoints to NVMe instead of losing them.
+                "--cache-ram-reserve-bytes", "10737418240",
+                "--cache-disk", "/home/tim/.cache/gufo/flash-next",
+                "--cache-disk-bytes", "68719476736",
                 "--host", "{host}",
                 "--port", "{port}",
                 "--alias", "{model}",
