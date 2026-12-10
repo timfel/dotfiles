@@ -74,9 +74,13 @@ models:
       /home/tim/StrixSetup/llama-swap-stack/gufo-v0.41.0/run-gufo.sh
       --host 127.0.0.1 --port ${PORT}
       --model qwen3-tts
+      --voice tim=/home/tim/StrixSetup/llama-swap-stack/speaker.wav
+      --voice-lang tim=English
       --served-model-name voice-output
-    # shortcut: VOICE name for OWUI unverified — once installed, list the real
-    # ones with: curl -s localhost:<port>/v1/audio/voices
+    # Cloned voice: speaker.wav + speaker.txt (verbatim transcript, gufo's
+    # sidecar default — no --voice-text needed). 24 kHz mono matches the
+    # speaker encoder natively. Registered names: curl -s localhost:<port>/v1/audio/voices
+    # → set that name in OWUI Admin Settings → Audio → TTS Voice.
     checkEndpoint: /ready
     healthCheckTimeout: 180
     ttlDuration: 7200
