@@ -1,0 +1,56 @@
+[Unit]
+Description=Open WebUI
+Documentation=https://docs.openwebui.com
+After=network-online.target llama-swap.service
+Wants=llama-swap.service
+
+[Service]
+Type=simple
+User=tim
+Group=tim
+WorkingDirectory=/home/tim/.local/share/open-webui
+Environment="HOME=/home/tim" "PATH=/home/tim/.local/bin:/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin:/sbin"
+Environment="DATA_DIR=/home/tim/.local/share/open-webui"
+Environment="OPENAI_API_BASE_URL=http://127.0.0.1:8080/v1"
+Environment="OPENAI_API_KEY=not-needed"
+# OWUI treats chat, speech-to-text and image generation as THREE separate
+# OpenAI-style connections — point all of them at llama-swap, one model each.
+# (Engines default to local Whisper/DALL-E-off; without these the STT engine
+# would call api.openai.com or the bundled local Whisper.)
+Environment="AUDIO_STT_ENGINE=openai"
+Environment="AUDIO_STT_OPENAI_API_BASE_URL=http://127.0.0.1:8080/v1"
+Environment="AUDIO_STT_OPENAI_API_KEY=not-needed"
+Environment="AUDIO_STT_MODEL=audio-input"
+# TTS = a fourth OpenAI-style connection (same cloud-default gotcha).
+# VOICE: placeholder — list gufo's real voices via /v1/audio/voices and set it
+# in Admin Settings → Audio once qwen3-tts is installed.
+Environment="TTS_ENGINE=openai"
+Environment="TTS_OPENAI_API_BASE_URL=http://127.0.0.1:8080/v1"
+Environment="TTS_OPENAI_API_KEY=not-needed"
+Environment="TTS_MODEL=voice-output"
+Environment="VOICE=alloy"
+Environment="IMAGE_GENERATION_ENGINE=openai"
+Environment="IMAGE_OPENAI_API_BASE_URL=http://127.0.0.1:8080/v1"
+Environment="IMAGE_OPENAI_API_KEY=not-needed"
+Environment="IMAGE_GENERATION_MODEL=image-gen"
+# Keep the non-chat models out of the chat model dropdown
+# hides the media model IDs from OWUI's CHAT dropdown (STT/TTS/image calls
+# use their own connections and are unaffected)
+Environment="OPENAI_API_FILTER_LIST=audio-input,voice-output,image-gen"
+# Generate once per machine: openssl rand -hex 32  — then paste the value here.
+# Keep this unit root-owned (it is copied into /etc/systemd/system/ below).
+Environment="WEBUI_SECRET_KEY=<generated>"
+Environment="WEBUI_AUTH=ENABLED"
+Environment="OFFLINE_MODE=true"
+# initial exec must come from a system path (see llama-swap.service note);
+# install.sh creates this launcher, which chains into the $HOME venv whose
+# python install.sh relabels to cache_home_t (the exec-able-from-services type)
+ExecStart=/usr/local/bin/strix-open-webui serve --host 0.0.0.0 --port 3000
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=open-webui
+
+[Install]
+WantedBy=multi-user.target

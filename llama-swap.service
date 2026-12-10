@@ -1,0 +1,34 @@
+[Unit]
+Description=llama-swap model router
+Documentation=https://github.com/mostlygeek/llama-swap
+After=network-online.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=tim
+Group=tim
+SupplementaryGroups=render video
+WorkingDirectory=/home/tim/StrixSetup/llama-swap-stack
+Environment="HOME=/home/tim" "PATH=/home/tim/.local/bin:/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin:/sbin"
+# gufo model store (default anyway, explicit for clarity)
+Environment="GUFO_MODELS_DIR=/home/tim/.local/share/gufo/models"
+# binaries live under $HOME, so run unconfined (same approach as the old router)
+SELinuxContext=system_u:system_r:unconfined_service_t:s0
+# systemd's INITIAL exec needs a system-labelled binary (SELinux 203/EXEC on
+# gconf_home_t under ~/.local/bin); the service domain may then exec home
+# files. install.sh copies the binary here. Same trick as lemonade-router-uv.
+ExecStart=/usr/local/bin/llama-swap -config /home/tim/StrixSetup/llama-swap-stack/config.yaml -listen 0.0.0.0:8080
+Restart=on-failure
+RestartSec=5
+# gufo asks for unlimited memlock; also gives GPU work smooth paging
+LimitMEMLOCK=infinity
+KillMode=mixed
+TimeoutStopSec=2h
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=llama-swap
+
+[Install]
+WantedBy=multi-user.target
