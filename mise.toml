@@ -149,6 +149,7 @@ pre-dotfiles = "git submodule update --init --recursive"
 
 [dotfiles]
 "~/.Xresources" = { source = ".Xresources", mode = "symlink" }
+"~/.agents/skills" = { source = ".agents/skills", mode = "symlink-each" }
 "~/.bash_profile" = { source = ".bash_profile", mode = "symlink" }
 "~/.bashrc" = { source = ".bashrc", mode = "symlink" }
 "~/.cline" = { source = ".cline", mode = "symlink-each" }
