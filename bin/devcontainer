@@ -11,7 +11,6 @@ Extra commands:
   devcontainer rebuild  wipe this checkout's containers and volumes, then up
 EOF
 }
-banner
 
 dc_bin="$HOME/.local/opt/devcontainer/bin/devcontainer"
 run_cli() {
@@ -30,6 +29,7 @@ while [ $# -gt 0 ]; do
     case "$1" in
         status) cmd=status ;;
         up) cmd=up; rest+=("$1") ;;
+        down) cmd=down ;;
         rebuild) cmd=rebuild ;;
         --workspace-folder) ws="$2"; rest+=("$1" "$2"); shift ;;
         --workspace-folder=*) ws="${1#*=}"; rest+=("$1") ;;
@@ -63,7 +63,9 @@ stop_stack() {
     ids=$(docker ps -aq --filter "label=com.docker.compose.project=$1")
     [ -z "$ids" ] && return
     vols=$(docker inspect -f '{{range .Mounts}}{{if eq .Type "volume"}}{{.Name}}{{println}}{{end}}{{end}}' $ids 2>/dev/null)
-    docker rm -f $ids >/dev/null
+    if [ "$cmd" != "down" ]; then
+       docker rm -f $ids >/dev/null
+    fi
     if [ "$2" = volumes ]; then
         docker volume ls -qf "label=com.docker.compose.project=$1" | xargs -r docker volume rm >/dev/null 2>&1
         printf '%s\n' $vols | grep -E '^[0-9a-f]{64}$' | xargs -r docker volume rm >/dev/null 2>&1
@@ -96,13 +98,14 @@ if [ "$cmd" = status ]; then
 fi
 
 if [ -z "$cmd" ]; then
+    banner
     run_cli "${rest[@]}"
 fi
 
 if [ -f "$ws/.devcontainer/docker-compose.yaml" ] || [ -f "$ws/.devcontainer/docker-compose.yml" ]; then
     export COMPOSE_PROJECT_NAME="$proj"
     while read -r p tree; do
-        [ "$p" = "$proj" ] && continue
+        [[ "$p" = "$proj" && "$cmd" != "down" ]] && continue
         [ "$(basename "$tree")" = "$ws_base" ] || continue
         echo "Stopping conflicting devcontainer stack: $p (from $tree)" >&2
         stop_stack "$p" none
@@ -110,6 +113,10 @@ if [ -f "$ws/.devcontainer/docker-compose.yaml" ] || [ -f "$ws/.devcontainer/doc
     [ "$cmd" = rebuild ] && stop_stack "$proj" volumes
 else
     echo "No .devcontainer/docker-compose.yaml found in $ws — running unmanaged." >&2
+fi
+
+if [ "$cmd" = down ]; then
+    exit
 fi
 
 if [ "$cmd" = up ]; then
