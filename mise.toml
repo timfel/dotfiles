@@ -198,6 +198,7 @@ pre-dotfiles = "git submodule update --init --recursive"
 "~/.vimrc" = { source = ".vimrc", mode = "symlink" }
 "~/.xbindkeysrc" = { source = ".xbindkeysrc", mode = "symlink" }
 "~/.xinitrc" = { source = ".xinitrc", mode = "symlink" }
+"~/.pi/agent/AGENTS.md" = { source = "global-agents.md", mode = "symlink" }
 "~/Documents/WindowsPowerShell/Microsoft.PowerShell_profile.ps1" = { source = "profile.ps1", mode = "symlink" }
 # Firefox reads this user-level plist on macOS; Chromium is installed by the bootstrap task into its managed-preferences location.
 "~/Library/Preferences/org.mozilla.firefox.plist" = { source = "firefox/macos/org.mozilla.firefox.plist", mode = "symlink" }
