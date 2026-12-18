@@ -11,8 +11,8 @@
 set -euo pipefail
 
 KIT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-LLAMA_SWAP_VERSION=280                     # bump with releases at your pace
-GUFO_DIR="$KIT/gufo-v0.41.0"
+LLAMA_SWAP_VERSION=284                     # bump with releases at your pace
+GUFO_DIR="$KIT/gufo-v0.43.0"
 ME="$(id -un)"; MYHOME="$HOME"
 GET_MODELS=0 START=1 UPGRADE=0
 RESTART_LLAMA=0 RESTART_OWUI=0

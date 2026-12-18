@@ -22,9 +22,10 @@ if [ -n "$cur" ] && [ -n "$new" ] && [ "$cur" != "$new" ]; then
 elif [ -z "$cur" ] || [ -z "$new" ]; then updates+=("llama-swap: check failed (installed='$cur' latest='$new')"); fi
 
 # gufo: kit binary (ICU sidecar on LD_LIBRARY_PATH) vs release tag
-gufobin=( "$KIT"/gufo-v*/gufo )
-if [ -x "${gufobin[0]}" ]; then
-  cur=$(LD_LIBRARY_PATH="${gufobin[0]%/*}/icu76-lib" timeout 15 "${gufobin[0]}" --version 2>/dev/null \
+# highest version wins — a plain glob would pick the alphabetically-oldest dir
+gufobin=$(ls -d "$KIT"/gufo-v*/gufo 2>/dev/null | sort -V | tail -1)
+if [ -x "$gufobin" ]; then
+  cur=$(LD_LIBRARY_PATH="${gufobin%/*}/icu76-lib" timeout 15 "$gufobin" --version 2>/dev/null \
         | sed -n 's/^gufo version \([0-9][0-9.]*\).*/\1/p' | head -1)
   new=$(gh_latest gufo-org/gufo | sed 's/^v//')
   if [ -n "$cur" ] && [ -n "$new" ] && [ "$cur" != "$new" ]; then

@@ -34,7 +34,7 @@ models:
   # --- coding: the big one, runs alone ---
   flash-next-gufo:
     cmd: >-
-      /home/tim/StrixSetup/llama-swap-stack/gufo-v0.41.0/run-gufo.sh
+      /home/tim/StrixSetup/llama-swap-stack/gufo-v0.43.0/run-gufo.sh
       --host 127.0.0.1 --port ${PORT}
       --model flash-next-q4
       --speculative dflash2
@@ -49,7 +49,7 @@ models:
   # off on this model — short thought blocks always come back.
   chat:
     cmd: >-
-      /home/tim/StrixSetup/llama-swap-stack/gufo-v0.41.0/run-gufo.sh
+      /home/tim/StrixSetup/llama-swap-stack/gufo-v0.43.0/run-gufo.sh
       --host 127.0.0.1 --port ${PORT}
       --model inkling-2-mini
       --served-model-name chat
@@ -60,7 +60,7 @@ models:
   audio-input:
     env: [GUFO_SERVE=asr]
     cmd: >-
-      /home/tim/StrixSetup/llama-swap-stack/gufo-v0.41.0/run-gufo.sh
+      /home/tim/StrixSetup/llama-swap-stack/gufo-v0.43.0/run-gufo.sh
       --host 127.0.0.1 --port ${PORT}
       --model qwen3-asr
       --served-model-name audio-input
@@ -71,7 +71,7 @@ models:
   voice-output:
     env: [GUFO_SERVE=tts]
     cmd: >-
-      /home/tim/StrixSetup/llama-swap-stack/gufo-v0.41.0/run-gufo.sh
+      /home/tim/StrixSetup/llama-swap-stack/gufo-v0.43.0/run-gufo.sh
       --host 127.0.0.1 --port ${PORT}
       --model qwen3-tts
       --voice tim=/home/tim/StrixSetup/llama-swap-stack/speaker.wav
@@ -88,7 +88,7 @@ models:
   image-gen:
     env: [GUFO_SERVE=image]
     cmd: >-
-      /home/tim/StrixSetup/llama-swap-stack/gufo-v0.41.0/run-gufo.sh
+      /home/tim/StrixSetup/llama-swap-stack/gufo-v0.43.0/run-gufo.sh
       --host 127.0.0.1 --port ${PORT}
       --model qwen-image-2.1
       --served-model-name image-gen
