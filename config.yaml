@@ -56,8 +56,10 @@ models:
   # llama-swap plumbing. --flash-attn off works around ggml#35129 (ROCm FA
   # corrupts output past ubatch 64 on this arch); revisit when it is fixed.
   # Sampling per Mistral's card: temp 1.0, top-p 1.0, min-p 0.005.
-  # 32K ctx until the sparse-attention PR #35025 lands (mainline is
-  # baseline attention; the GGUF's 1M window is not usable yet).
+  # 128K ctx: mainline is baseline (dense) attention — the GGUF's 1M window
+  # needs the sparse-attention PR #35025, not merged yet. 128k measured
+  # working (118k-token prompt: pp 272 / tg 11 t/s — dense attention makes
+  # long ctx slow; revisit when #35025 lands).
   # GGUF must be the ggml-org conversion (arch "nemochonk"); mrfakename's
   # repo uses a different arch ("mistral5") that only his fork reads.
   # MTP draft head merged mainline Dec 18 (#35052); the replay fast-path
@@ -71,7 +73,7 @@ models:
       --model-draft /home/tim/.local/share/llama.cpp/models/mistral-5-nano/mtp-NemoChonk-Nano-95B-A7B-Preview-MXFP4.gguf
       --spec-type draft-mtp
       --host 127.0.0.1 --port ${PORT}
-      --jinja -c 32768 -ngl 99 --flash-attn off
+      --jinja -c 131072 -ngl 99 --flash-attn off
       --temp 1.0 --top-p 1.0 --min-p 0.005
       --alias mistral-5-nano
     # NOTE: /health, NOT /ready — /ready is gufo's endpoint; plain llama-server
