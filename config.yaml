@@ -30,6 +30,11 @@
 #   - llama-swap forwards the requested model name unchanged → the ID and
 #     --served-model-name must match exactly.
 
+# v284 ignores per-model healthCheckTimeout (config/load.go overwrites it with
+# the global value), so set the ceiling here instead — 900 s covers the slowest
+# model's intent below. Keep the per-model values as documentation until fixed.
+healthCheckTimeout: 900
+
 models:
   # --- coding: the big one, runs alone ---
   flash-next-gufo:
@@ -43,6 +48,37 @@ models:
     checkEndpoint: /ready        # gufo answers 200 only once the model can serve
     healthCheckTimeout: 900      # ~105 GiB load from NVMe is not fast
     ttlDuration: 14400           # coding agents keep it warm; unload after 4 h idle
+
+  # --- nano: Mistral 5 Nano Preview, runs alone (llama.cpp nightly, not gufo) ---
+  # NemoChonk-Nano-95B-A7B, 95B MoE / 6.7B active, MXFP4 experts. Needs a
+  # llama.cpp built after the Dec-17 merge of #35028 — pinned nightly
+  # b13468 lives next to the gufo trees. NOT gufo: different binary, same
+  # llama-swap plumbing. --flash-attn off works around ggml#35129 (ROCm FA
+  # corrupts output past ubatch 64 on this arch); revisit when it is fixed.
+  # Sampling per Mistral's card: temp 1.0, top-p 1.0, min-p 0.005.
+  # 32K ctx until the sparse-attention PR #35025 lands (mainline is
+  # baseline attention; the GGUF's 1M window is not usable yet).
+  # GGUF must be the ggml-org conversion (arch "nemochonk"); mrfakename's
+  # repo uses a different arch ("mistral5") that only his fork reads.
+  # MTP draft head merged mainline Dec 18 (#35052); the replay fast-path
+  # (#35025) is not merged yet, so MTP pays checkpoint restores — still a
+  # net win per the PR's own numbers. mmproj (vision) sits beside the model
+  # for when vision lands; mainline today is text-only.
+  mistral-5-nano:
+    cmd: >-
+      /home/tim/StrixSetup/llama-swap-stack/llama.cpp-nightly-b13468/llama-server
+      --model /home/tim/.local/share/llama.cpp/models/mistral-5-nano/NemoChonk-Nano-95B-A7B-Preview-MXFP4.gguf
+      --model-draft /home/tim/.local/share/llama.cpp/models/mistral-5-nano/mtp-NemoChonk-Nano-95B-A7B-Preview-MXFP4.gguf
+      --spec-type draft-mtp
+      --host 127.0.0.1 --port ${PORT}
+      --jinja -c 32768 -ngl 99 --flash-attn off
+      --temp 1.0 --top-p 1.0 --min-p 0.005
+      --alias mistral-5-nano
+    # NOTE: /health, NOT /ready — /ready is gufo's endpoint; plain llama-server
+    # 404s it and llama-swap then times out (b13468 has no /ready route).
+    checkEndpoint: /health
+    healthCheckTimeout: 900      # ~53 GiB load from NVMe
+    ttlDuration: 14400
 
   # --- qwen: Qwen4 35B A3B via gufo, 4 concurrent sessions ---
   # gufo store ID resolves weights + drafter + mmproj from installed.json.
@@ -126,6 +162,7 @@ routing:
       matrix:
         vars:
           fn: flash-next-gufo
+          n5: mistral-5-nano
           q4: qwen4-35b
           ink: chat
           asr: audio-input
@@ -135,6 +172,7 @@ routing:
         # reload — the solver will strongly prefer sets that keep it up.
         evict_costs:
           fn: 100
+          n5: 60
           q4: 40
           ink: 20
           asr: 5
@@ -142,11 +180,13 @@ routing:
           img: 30
         sets:
           coding:    "fn"
+          nano:      "n5"
           qwen:      "q4 & asr & tts"
           assistant: "ink & asr & tts & img"
+        # nano runs BY ITSELF like flash-next: 53 GB leaves no room for
+        # image-gen (30) on top of asr+tts within the 117 GB host.
         # qwen4 (37 GB) keeps asr+tts — voice mode survives it — but not
-        # image-gen. Measured 106 tok/s decode (vs 63 for flash-next).
-        # 4-session KV included in the fit; test before widening.
+        # image-gen. 4-session KV included in the fit; test before widening.
 
 # Mode switch. A profile replaces model IDs; startup/reload selects NO profile
 # (= assistant mode). `~` disables a name: 404, hidden from /v1/models.
@@ -155,6 +195,13 @@ profiles:
     description: "Qwen3.8 Flash-Next alone — max coding performance"
     pins:
       chat: flash-next-gufo
+      audio-input: ~
+      voice-output: ~
+      image-gen: ~
+  nano:
+    description: "Mistral 5 Nano Preview alone — light fast chat"
+    pins:
+      chat: mistral-5-nano
       audio-input: ~
       voice-output: ~
       image-gen: ~
