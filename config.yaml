@@ -44,6 +44,26 @@ models:
     healthCheckTimeout: 900      # ~105 GiB load from NVMe is not fast
     ttlDuration: 14400           # coding agents keep it warm; unload after 4 h idle
 
+  # --- qwen: Qwen4 35B A3B via gufo, 4 concurrent sessions ---
+  # gufo store ID resolves weights + drafter + mmproj from installed.json.
+  # DFlash2 drafter beats the built-in MTP head ~8-10% at 1-8 users per gufo
+  # benchmarks (docs/models/qwen4-35b-a3b.md); MTP is ~15% faster only on
+  # 30k+ token paste-and-summarize workloads. -j 4 = four preallocated GPU
+  # request sessions: concurrent users share the one instance (gufo queues
+  # extras up to --max-pending).
+  qwen4-35b:
+    cmd: >-
+      /home/tim/StrixSetup/llama-swap-stack/gufo-v0.43.0/run-gufo.sh
+      --host 127.0.0.1 --port ${PORT}
+      --model qwen4-35b-a3b-q4
+      --speculative dflash2
+      --dflash-model /home/tim/.local/share/gufo/models/qwen4-35b-a3b-q4/Qwen4-35B-A3B-DFlash2-Q4_K_M.gguf
+      -j 4
+      --served-model-name qwen4-35b
+    checkEndpoint: /ready
+    healthCheckTimeout: 600      # ~37 GiB from NVMe
+    ttlDuration: 14400
+
   # --- assistant mode models ---
   # Inkling 2 Mini: 18.6 GB, vision input. Note: thinking cannot be turned
   # off on this model — short thought blocks always come back.
@@ -106,6 +126,7 @@ routing:
       matrix:
         vars:
           fn: flash-next-gufo
+          q4: qwen4-35b
           ink: chat
           asr: audio-input
           tts: voice-output
@@ -114,13 +135,18 @@ routing:
         # reload — the solver will strongly prefer sets that keep it up.
         evict_costs:
           fn: 100
+          q4: 40
           ink: 20
           asr: 5
           tts: 10
           img: 30
         sets:
           coding:    "fn"
+          qwen:      "q4 & asr & tts"
           assistant: "ink & asr & tts & img"
+        # qwen4 (37 GB) keeps asr+tts — voice mode survives it — but not
+        # image-gen. Measured 106 tok/s decode (vs 63 for flash-next).
+        # 4-session KV included in the fit; test before widening.
 
 # Mode switch. A profile replaces model IDs; startup/reload selects NO profile
 # (= assistant mode). `~` disables a name: 404, hidden from /v1/models.
@@ -131,4 +157,9 @@ profiles:
       chat: flash-next-gufo
       audio-input: ~
       voice-output: ~
+      image-gen: ~
+  qwen:
+    description: "Qwen4 35B A3B — 4 concurrent users, voice kept"
+    pins:
+      chat: qwen4-35b
       image-gen: ~
