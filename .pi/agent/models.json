@@ -53,7 +53,7 @@
                     "name": "Qwen4 35B A3B (gufo, 4 sessions)",
                     "reasoning": true,
                     "input": ["text", "image"],
-                    "contextWindow": 262144,
+                    "contextWindow": 1048576,
                     "maxTokens": 32768,
                     "thinkingLevelMap": {
                         "off": "none",
