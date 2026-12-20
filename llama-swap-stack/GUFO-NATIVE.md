@@ -56,7 +56,7 @@ second ROCm needed, and the pinned toolchain matches. This is why the Nix route
 ```
 ~/dotfiles/llama-swap-stack/gufo-v0.41.0/
   gufo                     v0.41.0 @ 06aea4c2a05a199eb053e10a14ec6ee4b858673f
-  run-gufo.sh              launcher for hand runs + lemonade_router.py
+  run-gufo.sh              launcher for hand runs (used by llama-swap config)
   lib/                     SDK + xrt/lib (XRT 2.27.0 + xdna plugin)
   icu76-lib/               ICU 76 sidecar (from Fedora libicu76-76.1-2.fc44 RPM)
   share/                   server data + licenses
