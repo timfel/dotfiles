@@ -8,6 +8,7 @@ Running devcontainer wrapper.
 
 Extra commands:
   devcontainer status   show this checkout's stack and same-name conflicts
+  devcontainer down     stop this checkout's stack (containers are kept)
   devcontainer rebuild  wipe this checkout's containers and volumes, then up
 EOF
 }
@@ -58,15 +59,17 @@ known_stacks() {
         }'
 }
 
+# stop_stack <project> [purge] — stopping is enough to free the ports a
+# conflicting worktree needs; keeping the containers means switching back
+# does not have to rebuild them.  Only rebuild (--purge) deletes.
 stop_stack() {
     local ids vols
     ids=$(docker ps -aq --filter "label=com.docker.compose.project=$1")
     [ -z "$ids" ] && return
-    vols=$(docker inspect -f '{{range .Mounts}}{{if eq .Type "volume"}}{{.Name}}{{println}}{{end}}{{end}}' $ids 2>/dev/null)
-    if [ "$cmd" != "down" ]; then
-       docker rm -f $ids >/dev/null
-    fi
-    if [ "$2" = volumes ]; then
+    docker stop $ids >/dev/null 2>&1
+    if [ "$2" = purge ]; then
+        vols=$(docker inspect -f '{{range .Mounts}}{{if eq .Type "volume"}}{{.Name}}{{println}}{{end}}{{end}}' $ids 2>/dev/null)
+        docker rm -f $ids >/dev/null
         docker volume ls -qf "label=com.docker.compose.project=$1" | xargs -r docker volume rm >/dev/null 2>&1
         printf '%s\n' $vols | grep -E '^[0-9a-f]{64}$' | xargs -r docker volume rm >/dev/null 2>&1
     fi
@@ -108,9 +111,9 @@ if [ -f "$ws/.devcontainer/docker-compose.yaml" ] || [ -f "$ws/.devcontainer/doc
         [[ "$p" = "$proj" && "$cmd" != "down" ]] && continue
         [ "$(basename "$tree")" = "$ws_base" ] || continue
         echo "Stopping conflicting devcontainer stack: $p (from $tree)" >&2
-        stop_stack "$p" none
+        stop_stack "$p"
     done < <(known_stacks | sort -u)
-    [ "$cmd" = rebuild ] && stop_stack "$proj" volumes
+    [ "$cmd" = rebuild ] && stop_stack "$proj" purge
 else
     echo "No .devcontainer/docker-compose.yaml found in $ws — running unmanaged." >&2
 fi
@@ -125,4 +128,7 @@ fi
 if [ -n "${rest[*]}" ] && [[ ! " ${rest[*]} " =~ workspace-folder ]]; then
     rest+=(--workspace-folder "$ws")
 fi
-run_cli up --remove-existing-container "${rest[@]}"
+# No --remove-existing-container: an existing container of this checkout is
+# reused (compose up -d --no-recreate), so switching back starts in seconds.
+# After editing devcontainer.json / docker-compose.yaml use: devcontainer rebuild
+run_cli up "${rest[@]}"
