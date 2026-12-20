@@ -3,4 +3,4 @@ Description=Check for llama-swap / gufo / Open WebUI updates (installs nothing)
 
 [Service]
 Type=oneshot
-ExecStart=/bin/bash %h/StrixSetup/llama-swap-stack/scripts/check-updates.sh
+ExecStart=/bin/bash %h/dotfiles/llama-swap-stack/scripts/check-updates.sh

@@ -1,0 +1,8 @@
+# local-only artifacts (were untracked in the old standalone repo)
+.webui-secret
+config.yaml.bak*
+gufo-v0.41.0/
+gufo-v0.43.0/
+llama.cpp-nightly-b13468/
+llama.cpp-nightly-b13468-vulkan/
+*.log

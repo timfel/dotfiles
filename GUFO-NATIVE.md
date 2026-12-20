@@ -54,7 +54,7 @@ second ROCm needed, and the pinned toolchain matches. This is why the Nix route
 ## Install state
 
 ```
-~/StrixSetup/llama-swap-stack/gufo-v0.41.0/
+~/dotfiles/llama-swap-stack/gufo-v0.41.0/
   gufo                     v0.41.0 @ 06aea4c2a05a199eb053e10a14ec6ee4b858673f
   run-gufo.sh              launcher for hand runs + lemonade_router.py
   lib/                     SDK + xrt/lib (XRT 2.27.0 + xdna plugin)
@@ -72,8 +72,8 @@ Weights are **not** in this tree: `$GUFO_MODELS_DIR`, default
 ### Download in progress (started 2026-12-09 14:40)
 
 ```bash
-nohup env LD_LIBRARY_PATH=~/StrixSetup/llama-swap-stack/gufo-v0.41.0/icu76-lib \
-  ~/StrixSetup/llama-swap-stack/gufo-v0.41.0/gufo model install flash-next-q4 --connections 16 \
+nohup env LD_LIBRARY_PATH=~/dotfiles/llama-swap-stack/gufo-v0.41.0/icu76-lib \
+  ~/dotfiles/llama-swap-stack/gufo-v0.41.0/gufo model install flash-next-q4 --connections 16 \
   > ~/StrixSetup/gufo-flash-next-q4-download.log 2>&1 &
 ```
 
@@ -213,8 +213,8 @@ the router own the LAN-facing port.
 ## Update
 
 ```bash
-~/StrixSetup/llama-swap-stack/gufo-v0.41.0/scripts/update-gufo.sh          # newest release
-~/StrixSetup/llama-swap-stack/gufo-v0.41.0/scripts/update-gufo.sh v0.40.0  # or pin a tag
+~/dotfiles/llama-swap-stack/gufo-v0.41.0/scripts/update-gufo.sh          # newest release
+~/dotfiles/llama-swap-stack/gufo-v0.41.0/scripts/update-gufo.sh v0.40.0  # or pin a tag
 ```
 
 Latest tag from the GitHub API → download `gufo_<ver>-1_amd64.deb` + `.sha256` →
@@ -279,7 +279,7 @@ request** (2026-12-09, fixed with an index-based loop). Verify without touching
 the GPU:
 
 ```bash
-mkdir -p /tmp/fakegufo && cp ~/StrixSetup/llama-swap-stack/gufo-v0.41.0/run-gufo.sh /tmp/fakegufo/
+mkdir -p /tmp/fakegufo && cp ~/dotfiles/llama-swap-stack/gufo-v0.41.0/run-gufo.sh /tmp/fakegufo/
 printf '#!/bin/sh\necho FAKED ARGS: "$@"\n' > /tmp/fakegufo/gufo && chmod +x /tmp/fakegufo/gufo
 /tmp/fakegufo/run-gufo.sh --model flash-next-q4 --host 127.0.0.1 --port 8885 --alias flash-next-gufo
 # expect: serve llm --model flash-next-q4 --host 127.0.0.1 --port 8885 --served-model-name flash-next-gufo

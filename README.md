@@ -3,6 +3,10 @@
 One-stop shop to stand up a local AI stack on an AMD Strix Halo machine
 (Ryzen AI MAX + Radeon 8060S / gfx1151):
 
+> **Moved 2026-12-20:** this stack now lives in the dotfiles repo at
+> `~/dotfiles/llama-swap-stack`. `~/StrixSetup/llama-swap-stack` is a symlink
+> to it, so old paths, configs and installed systemd units keep working.
+
 | Layer | Component | Port |
 |---|---|---|
 | Chat UI | **Open WebUI** | 3000 |
@@ -92,7 +96,7 @@ machine, e.g.:
 sudo mkdir -p /opt/strix && sudo cp -a llama-swap-stack /opt/strix/   # or $HOME anywhere
 ```
 
-If you put it somewhere other than `~/StrixSetup/llama-swap-stack`, update the
+If you put it somewhere other than `~/dotfiles/llama-swap-stack`, update the
 paths in `config.yaml` (2 lines) — that's all.
 
 To bump gufo later (keeps old version for rollback):
