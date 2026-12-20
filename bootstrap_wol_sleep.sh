@@ -6,7 +6,7 @@ set -euo pipefail
 
 # Configuration variables
 SSH_PORT="22"
-IDLE_THRESHOLD_MINUTES=30
+IDLE_THRESHOLD_MINUTES=120
 
 echo "[+] Step 1: Enabling Wake-on-LAN in NetworkManager..."
 ETH_CONN=$(nmcli -t -f NAME,TYPE connection show --active | grep ethernet | head -n1 | cut -d: -f1 || true)
@@ -47,7 +47,17 @@ if [ "$IS_BUSY" -eq 1 ]; then
     exit 0
 fi
 
-# 3. Target Network Traffic Check (SSH & HTTP endpoint)
+# 3. GPU Activity Check (> 10% busy on any AMD card)
+for f in /sys/class/drm/card*/device/gpu_busy_percent; do
+    [ -r "$f" ] || continue
+    GPU_BUSY=$(cat "$f")
+    if [ "$GPU_BUSY" -gt 10 ]; then
+        echo 0 > "$STATE_FILE"
+        exit 0
+    fi
+done
+
+# 4. Target Network Traffic Check (SSH & HTTP endpoint)
 # Ignores Tailscale daemon, DERP relays, and general system background pings
 ACTIVE_CONNS=$(/usr/bin/ss -t -H state established "( sport = :${SSH_PORT} )" | wc -l)
 if [ "$ACTIVE_CONNS" -gt 0 ]; then

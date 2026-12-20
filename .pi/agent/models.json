@@ -52,6 +52,28 @@
                             "reasoning_effort": { "$var": "thinking.effort", "omitWhenOff": true }
                         }
                     }
+                },
+                {
+                    "id": "mistral-5-nano",
+                    "name": "Mistral 5 Nano Preview (llama.cpp b13468)",
+                    "reasoning": true,
+                    "input": ["text"],
+                    "contextWindow": 32768,
+                    "maxTokens": 16384,
+                    "compat": {
+                        "thinkingFormat": "openai"
+                    }
+                },
+                {
+                    "id": "qwen4-35b",
+                    "name": "Qwen4 35B A3B (gufo, 4 sessions)",
+                    "reasoning": true,
+                    "input": ["text", "image"],
+                    "contextWindow": 262144,
+                    "maxTokens": 32768,
+                    "compat": {
+                        "thinkingFormat": "openai"
+                    }
                 }
             ]
         }
