@@ -74,12 +74,12 @@ Weights are **not** in this tree: `$GUFO_MODELS_DIR`, default
 ```bash
 nohup env LD_LIBRARY_PATH=~/dotfiles/llama-swap-stack/gufo-v0.41.0/icu76-lib \
   ~/dotfiles/llama-swap-stack/gufo-v0.41.0/gufo model install flash-next-q4 --connections 16 \
-  > ~/StrixSetup/gufo-flash-next-q4-download.log 2>&1 &
+  > ~/dotfiles/llama-swap-stack/gufo-flash-next-q4-download.log 2>&1 &
 ```
 
 112.60 GB (weights `UD-Q4_K_XL` + DFlash2 drafter + mmproj) at ~28 MB/s over 16
 connections → **~65 min**. Re-parented to PID 1 and SIGHUP-ignored, so it survives
-this shell. Check: `tail -3 ~/StrixSetup/gufo-flash-next-q4-download.log` and
+this shell. Check: `tail -3 ~/dotfiles/llama-swap-stack/gufo-flash-next-q4-download.log` and
 `pgrep -a gufo`. It resumes after interruption and reuses the shared HF cache.
 **Finished 2026-12-09 15:43** (105 GiB on disk). `gufo model list` →
 `flash-next-q4 … installed (weights, dflash, mmproj)`; shard-1 SHA256 matches the
@@ -218,14 +218,14 @@ the router own the LAN-facing port.
 ```
 
 Latest tag from the GitHub API → download `gufo_<ver>-1_amd64.deb` + `.sha256` →
-**verify digest** → extract into a **new** `~/StrixSetup/gufo-v<ver>/` → carry
+**verify digest** → extract into a **new** `~/dotfiles/llama-swap-stack/gufo-v<ver>/` → carry
 `icu76-lib` and `run-gufo.sh` forward → keep the old directory for rollback →
 print the CONFIG follow-up. Never touches weights. After a bump, re-resolve the
 pinned files:
 
 ```bash
-~/StrixSetup/gufo-v<new>/gufo model list --json
-~/StrixSetup/gufo-v<new>/gufo model update   # move to what the new extensions pin
+~/dotfiles/llama-swap-stack/gufo-v<new>/gufo model list --json
+~/dotfiles/llama-swap-stack/gufo-v<new>/gufo model update   # move to what the new extensions pin
 ```
 
 Releases: `https://github.com/gufo-org/gufo/releases` · feed
