@@ -30,10 +30,10 @@
                 },
                 {
                     "id": "mistral-5-nano",
-                    "name": "Mistral 5 Nano Preview (llama.cpp b13468)",
+                    "name": "Mistral 5 Nano Preview (gufo v0.44.0, MTP + vision)",
                     "reasoning": true,
-                    "input": ["text"],
-                    "contextWindow": 32768,
+                    "input": ["text", "image"],
+                    "contextWindow": 1048576,
                     "maxTokens": 16384,
                     "thinkingLevelMap": {
                         "off": "none",

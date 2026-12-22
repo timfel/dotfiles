@@ -45,7 +45,7 @@ models:
     # NOTE: no comments inside cmd: — llama-swap splits on whitespace,
     # so '#' lines become literal argv and gufo exits(2) instantly.
     cmd: >-
-      /home/tim/dotfiles/llama-swap-stack/gufo-v0.43.0/run-gufo.sh
+      /home/tim/dotfiles/llama-swap-stack/gufo-v0.44.0/run-gufo.sh
       --host 127.0.0.1 --port ${PORT}
       --model flash-next-q4
       -j 2
@@ -56,37 +56,29 @@ models:
     healthCheckTimeout: 900      # ~105 GiB load from NVMe is not fast
     ttlDuration: 14400           # coding agents keep it warm; unload after 4 h idle
 
-  # --- nano: Mistral 5 Nano Preview, runs alone (llama.cpp nightly, not gufo) ---
-  # NemoChonk-Nano-95B-A7B, 95B MoE / 6.7B active, MXFP4 experts. Needs a
-  # llama.cpp built after the Dec-17 merge of #35028 — pinned nightly
-  # b13468 lives next to the gufo trees. NOT gufo: different binary, same
-  # llama-swap plumbing. --flash-attn off works around ggml#35129 (ROCm FA
-  # corrupts output past ubatch 64 on this arch); revisit when it is fixed.
-  # Sampling per Mistral's card: temp 1.0, top-p 1.0, min-p 0.005.
-  # 128K ctx: mainline is baseline (dense) attention — the GGUF's 1M window
-  # needs the sparse-attention PR #35025, not merged yet. 128k measured
-  # working (118k-token prompt: pp 272 / tg 11 t/s — dense attention makes
-  # long ctx slow; revisit when #35025 lands).
-  # GGUF must be the ggml-org conversion (arch "nemochonk"); mrfakename's
-  # repo uses a different arch ("mistral5") that only his fork reads.
-  # MTP draft head merged mainline Dec 18 (#35052); the replay fast-path
-  # (#35025) is not merged yet, so MTP pays checkpoint restores — still a
-  # net win per the PR's own numbers. mmproj (vision) sits beside the model
-  # for when vision lands; mainline today is text-only.
+  # --- nano: Mistral 5 Nano Preview, runs alone, via gufo (native since 0.44.0) ---
+  # NemoChonk-Nano-95B-A7B, 95B MoE / 6.7B active. gufo 0.44.0 runs Unsloth's
+  # UD-Q4_K_XL GGUF with the model's own MTP layer (gufo benchmark Dec 19:
+  # 62 tok/s code with MTP vs 36 without, single user) and takes image input
+  # via the mmproj. Was llama.cpp nightly b13468 + MTP draft until 2026-12-23;
+  # the store ID resolves weights, --mtp-model/--mmproj are explicit per
+  # gufo's nemochonk-nano doc (paths as printed by `gufo model install`).
+  # Reasoning effort is per-request (reasoning_effort: low/high/max). -j 3 =
+  # three preallocated GPU request sessions; per gufo's doc MTP only engages
+  # at ≤2 concurrent decodes — above that gufo drops speculation and batches,
+  # which is still exact, just without the draft speedup.
   mistral-5-nano:
     cmd: >-
-      /home/tim/dotfiles/llama-swap-stack/llama.cpp-nightly-b13468/llama-server
-      --model /home/tim/.local/share/llama.cpp/models/mistral-5-nano/NemoChonk-Nano-95B-A7B-Preview-MXFP4.gguf
-      --model-draft /home/tim/.local/share/llama.cpp/models/mistral-5-nano/mtp-NemoChonk-Nano-95B-A7B-Preview-MXFP4.gguf
-      --spec-type draft-mtp
+      /home/tim/dotfiles/llama-swap-stack/gufo-v0.44.0/run-gufo.sh
       --host 127.0.0.1 --port ${PORT}
-      --jinja -c 131072 -ngl 99 --flash-attn off
-      --temp 1.0 --top-p 1.0 --min-p 0.005
-      --alias mistral-5-nano
-    # NOTE: /health, NOT /ready — /ready is gufo's endpoint; plain llama-server
-    # 404s it and llama-swap then times out (b13468 has no /ready route).
-    checkEndpoint: /health
-    healthCheckTimeout: 900      # ~53 GiB load from NVMe
+      --model nemochonk-nano-95b-a7b-q4
+      --speculative mtp
+      --mtp-model /home/tim/.local/share/gufo/models/nemochonk-nano-95b-a7b-q4/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf
+      --mmproj /home/tim/.local/share/gufo/models/nemochonk-nano-95b-a7b-q4/mmproj-BF16.gguf
+      -j 3
+      --served-model-name mistral-5-nano
+    checkEndpoint: /ready
+    healthCheckTimeout: 900      # ~54 GiB load from NVMe
     ttlDuration: 14400
 
   # --- qwen: Qwen4 35B A3B via gufo, 4 concurrent sessions ---
@@ -98,7 +90,7 @@ models:
   # extras up to --max-pending).
   qwen4-35b:
     cmd: >-
-      /home/tim/dotfiles/llama-swap-stack/gufo-v0.43.0/run-gufo.sh
+      /home/tim/dotfiles/llama-swap-stack/gufo-v0.44.0/run-gufo.sh
       --host 127.0.0.1 --port ${PORT}
       --model qwen4-35b-a3b-q4
       --speculative dflash2
@@ -114,7 +106,7 @@ models:
   # off on this model — short thought blocks always come back.
   chat:
     cmd: >-
-      /home/tim/dotfiles/llama-swap-stack/gufo-v0.43.0/run-gufo.sh
+      /home/tim/dotfiles/llama-swap-stack/gufo-v0.44.0/run-gufo.sh
       --host 127.0.0.1 --port ${PORT}
       --model inkling-2-mini
       --served-model-name chat
@@ -125,7 +117,7 @@ models:
   audio-input:
     env: [GUFO_SERVE=asr]
     cmd: >-
-      /home/tim/dotfiles/llama-swap-stack/gufo-v0.43.0/run-gufo.sh
+      /home/tim/dotfiles/llama-swap-stack/gufo-v0.44.0/run-gufo.sh
       --host 127.0.0.1 --port ${PORT}
       --model qwen3-asr
       --served-model-name audio-input
@@ -136,7 +128,7 @@ models:
   voice-output:
     env: [GUFO_SERVE=tts]
     cmd: >-
-      /home/tim/dotfiles/llama-swap-stack/gufo-v0.43.0/run-gufo.sh
+      /home/tim/dotfiles/llama-swap-stack/gufo-v0.44.0/run-gufo.sh
       --host 127.0.0.1 --port ${PORT}
       --model qwen3-tts
       --voice tim=/home/tim/dotfiles/llama-swap-stack/speaker.wav
@@ -153,7 +145,7 @@ models:
   image-gen:
     env: [GUFO_SERVE=image]
     cmd: >-
-      /home/tim/dotfiles/llama-swap-stack/gufo-v0.43.0/run-gufo.sh
+      /home/tim/dotfiles/llama-swap-stack/gufo-v0.44.0/run-gufo.sh
       --host 127.0.0.1 --port ${PORT}
       --model qwen-image-2.1
       --served-model-name image-gen

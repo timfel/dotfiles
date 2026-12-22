@@ -3,6 +3,5 @@
 config.yaml.bak*
 gufo-v0.41.0/
 gufo-v0.43.0/
-llama.cpp-nightly-b13468/
-llama.cpp-nightly-b13468-vulkan/
+gufo-v0.44.0/
 *.log

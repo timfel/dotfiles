@@ -2,7 +2,7 @@
 # One-shot installer for the llama-swap + gufo + Open WebUI stack.
 # Run as the user who should own the services, from this folder:
 #   ./install.sh            # install binaries + services
-#   ./install.sh --models   # also download the ~174 GB of gufo weights
+#   ./install.sh --models   # also download the ~242 GB of gufo weights
 #   ./install.sh --upgrade  # newest llama-swap + Open WebUI (gufo: manual,
 #                           #   see scripts/update-gufo.sh — model pins matter)
 #   ./install.sh --no-start # everything except enable --now
@@ -12,7 +12,7 @@ set -euo pipefail
 
 KIT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 LLAMA_SWAP_VERSION=284                     # bump with releases at your pace
-GUFO_DIR="$KIT/gufo-v0.43.0"
+GUFO_DIR="$KIT/gufo-v0.44.0"
 ME="$(id -un)"; MYHOME="$HOME"
 GET_MODELS=0 START=1 UPGRADE=0
 RESTART_LLAMA=0 RESTART_OWUI=0
@@ -72,9 +72,9 @@ fi
 
 # --- weights (optional) ------------------------------------------------------
 if [ "$GET_MODELS" = 1 ]; then
-  say "gufo model weights (~188 GB total, resumable)"
+  say "gufo model weights (~242 GB total, resumable)"
   export LD_LIBRARY_PATH="$GUFO_DIR/icu76-lib" GUFO_EXTENSION_PATH="$GUFO_DIR/lib"
-  for m in flash-next-q4 inkling-2-mini qwen3-asr qwen3-tts qwen-image-2.1; do
+  for m in flash-next-q4 inkling-2-mini nemochonk-nano-95b-a7b-q4 qwen3-asr qwen3-tts qwen-image-2.1; do
     "$GUFO_DIR/gufo" model install "$m" --connections 16
   done
   "$GUFO_DIR/gufo" model list
