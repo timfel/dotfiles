@@ -6,6 +6,26 @@
             "apiKey": "qwen3.8-flash",
             "models": [
                 {
+                    "id": "qwen4-35b",
+                    "name": "Qwen4 35B A3B (gufo, 4 sessions)",
+                    "reasoning": true,
+                    "input": ["text", "image"],
+                    "contextWindow": 1048576,
+                    "maxTokens": 32768,
+                    "thinkingLevelMap": {
+                        "off": "none",
+                        "minimal": null,
+                        "low": "low",
+                        "medium": "medium",
+                        "high": null,
+                        "xhigh": "xhigh",
+                        "max": null
+                    },
+                    "compat": {
+                        "thinkingFormat": "openai"
+                    }
+                },
+                {
                     "id": "flash-next-gufo",
                     "name": "Qwen3.8 Flash Next (gufo v0.41.0)",
                     "reasoning": true,
@@ -35,26 +55,6 @@
                     "input": ["text", "image"],
                     "contextWindow": 1048576,
                     "maxTokens": 16384,
-                    "thinkingLevelMap": {
-                        "off": "none",
-                        "minimal": null,
-                        "low": "low",
-                        "medium": "medium",
-                        "high": null,
-                        "xhigh": "xhigh",
-                        "max": null
-                    },
-                    "compat": {
-                        "thinkingFormat": "openai"
-                    }
-                },
-                {
-                    "id": "qwen4-35b",
-                    "name": "Qwen4 35B A3B (gufo, 4 sessions)",
-                    "reasoning": true,
-                    "input": ["text", "image"],
-                    "contextWindow": 1048576,
-                    "maxTokens": 32768,
                     "thinkingLevelMap": {
                         "off": "none",
                         "minimal": null,
