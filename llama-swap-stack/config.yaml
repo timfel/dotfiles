@@ -38,14 +38,16 @@ healthCheckTimeout: 900
 models:
   # --- coding: the big one, runs alone ---
   flash-next-gufo:
+    # -j 2: gufo fits full-context sessions into RAM first; the one
+    # that doesn't fit shares memory and waits when a prompt is too long
+    # (runs when prompt + first 8k generated tokens fit). No crash, just a
+    # queuing fallback — full-ctx session 1 keeps working untouched.
+    # NOTE: no comments inside cmd: — llama-swap splits on whitespace,
+    # so '#' lines become literal argv and gufo exits(2) instantly.
     cmd: >-
       /home/tim/dotfiles/llama-swap-stack/gufo-v0.43.0/run-gufo.sh
       --host 127.0.0.1 --port ${PORT}
       --model flash-next-q4
-      # 2 sessions: gufo fits full-context sessions into RAM first; the one
-      # that doesn't fit shares memory and waits when a prompt is too long
-      # (runs when prompt + first 8k generated tokens fit). No crash, just a
-      # queuing fallback — full-ctx session 1 keeps working untouched.
       -j 2
       --speculative dflash2
       --dflash-model /home/tim/.local/share/gufo/models/flash-next-q4/Qwen3.8-Flash-Next-DFlash2-Q4_K_M.gguf
