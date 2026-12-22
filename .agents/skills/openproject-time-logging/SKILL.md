@@ -38,15 +38,19 @@ evidence and the judgement about where hours belong — not in typing numbers in
 fetch the previous week: it shows the user's logging habits and reveals gaps.
 
 **Meetings** — the MCP has no meetings tool. Use APIv3: `GET /api/v3/meetings` has **no date or
-participant filter**. Paginate `sortBy=[["startTime","asc"]]` with `pageSize=100` (offset param
-is the page number) to reach the wanted range, then `GET /api/v3/meetings/{id}` per candidate and
-keep meetings where `_embedded.participants` (or `invitees`, or `author`) contains user `100412`.
-~100–140 meetings per two weeks, so only fetch details for the in-range slice.
+participant filter**. Paginate `sortBy=[["startTime","asc"]]` with `pageSize=100` using the
+**`offset=`** query param (it is the page number; `page=` is silently ignored and returns page 1
+forever) to reach the wanted range, then `GET /api/v3/meetings/{id}` per candidate and keep
+meetings where `_embedded.participants` (or `invitees`, or `author`) contains user `100412`.
+~100–140 meetings per two weeks, so only fetch details for the in-range slice. Recurring meetings
+usually have **no subject/name** — judge by time slot and participation.
 
 **Work packages created** — `GET /api/v3/work_packages` with
 `filters=[{"author":{"operator":"=","values":["100412"]}}]` and `sortBy=[["createdAt","desc"]]`.
 Adding a second filter (e.g. `createdAt` or `type`) often fails with "Multiple field constraints
-have been violated" — filter dates client-side instead.
+have been violated" — filter dates client-side instead. List elements carry `displayId` (not
+`identifier`) and **no `_embedded.status`**; fetch `GET /api/v3/work_packages/{id}` per candidate
+for the status. Same quirk on `time_entries` list elements.
 
 **Agent shell** — Emacs' `agent-shell` creates `.agent-shell/transcripts` directories and worktrees
 under the repository root where it is used, so recursively searching for those under the openproject
@@ -91,12 +95,30 @@ Say which numbers are inferred from weak evidence. Ask before writing.
 
 ## Writing (only after explicit approval)
 
+**MCP `create_time_entry` does not work** ("Project can't be blank" / "not writable", whatever
+shape you pass). Use the REST API directly with this exact shape — flat body, `_links`, **no
+`timeEntry` wrapper** (ignored → 422 blank-field errors), **no `user` link** (read-only → 422);
+project is derived from the entity:
+
+```bash
+post() { curl -s -o /tmp/te.json -w '%{http_code}\n' -X POST -H "Authorization: $T" \
+  -H 'Content-Type: application/json' https://community.openproject.org/api/v3/time_entries -d "$1"; }
+L(){ echo "\"_links\":{\"entity\":{\"href\":\"/api/v3/work_packages/$1\"},\"activity\":{\"href\":\"/api/v3/time_entries/activities/$2\"}}"; }
+post "{\"hours\":\"PT1H15M\",\"spentOn\":\"2026-12-18\",\"comment\":{\"raw\":\"...\"},$(L 85079 9)}"
+```
+
+201 = created. A 422/500 persists nothing (verified), so a failed probe is safe; but never POST
+the same valid payload twice.
+
 **Some MCP tools silently no-op**: they return `isError: false` and an empty
 payload and do nothing. Double check with a read afterwards.
 
 - Activities: Development `9`, Coordination `19`, Testing `14`, Specification `18`,
-  Design `8`, Organisation `21`. (`time_entries/activities/{id}` works for lookups; there is no
-  index endpoint.)
+  Design `8`, Organisation `21`, Code Review `65` (drive-by PR reviews). (`time_entries/activities/{id}`
+  works for lookups; there is no index endpoint.)
+- Verifying via REST: `GET /api/v3/time_entries` returns **all users'** entries and a `spentOn`
+  range filter fails ("Filters Date is not set to one of the allowed values") — filter client-side
+  or use MCP `search_time_entries` with `user_id` for the read-back.
 - `hours` is ISO-8601 duration: `PT45M`, `PT2H30M`, `PT1H30M`.
 - Do not POST twice "to check the shape": that creates a real duplicate, and per rule 2 the fix
   is to report it, not delete it. If a duplicate is created during a probe, say so immediately.

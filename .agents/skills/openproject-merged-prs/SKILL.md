@@ -1,6 +1,6 @@
 ---
 name: openproject-merged-prs
-description: Audit recently merged GitHub pull requests against their linked OpenProject work packages — find which tickets are still open after the PR merged, flag tickets that are not assigned to the author when the PR was the user's own, and propose the correct follow-up status. Use for "check my merged PRs", "are my tickets closed", "which of my tickets still need work", "set these to merged/closed", PR/ ticket hygiene sweeps, and before release cut overs. Reads everything, proposes a per-ticket change list, and waits for explicit human approval before touching any ticket.
+description: Audit recently merged GitHub pull requests against their linked OpenProject work packages — find which tickets are still open after the PR merged, enforce the `merged`-means-QA assignment rule (the developer unassigns themselves), and propose the correct follow-up status. Use for "check my merged PRs", "are my tickets closed", "which of my tickets still need work", "set these to merged/closed", PR/ ticket hygiene sweeps, and before release cut overs. Reads everything, proposes a per-ticket change list, and waits for explicit human approval before touching any ticket.
 ---
 
 # OpenProject merged-PR / work-package hygiene
@@ -79,13 +79,34 @@ Display ids (`OP-`, `AA-`, `SD-`, `AI-`, `TF-`, …) resolve as-is:
   `needs review`(9), `in review`(16), `review approved`(135), **`merged`(8)**, `in test`(17),
   `test failed`(23), `on hold`(4). **Closed** → `closed`(5), `rejected`(6), `tested`(3),
   `resolved`(14), `released`(28), `deployed`(27).
-- **`merged` is NOT a closed status.** A ticket at `merged` legitimately shows up as "still open":
-  the code is in `dev`, the release has not shipped or been verified yet.
+- **`merged` is NOT a closed status.** It means **QA has to verify it later**. A ticket at `merged`
+  legitimately shows up as "still open": the code is in `dev`, the release has not shipped or been
+  verified yet.
 - There is **no status called `done`**. When the human says "set it to done", pick a closing status
   and say which one and why (step 4) instead of inventing one.
-- Assignment flag: if **the user authored the PR** and `_links.assignee.title` is not them → flag
-  as mis-assigned. No assignment flag for PRs they did not open.
+- **Assignment rule for `merged`: the developer unassigns themselves.** Moving a ticket to
+  `merged` hands it to QA, so the assignee should be empty — a QA engineer assigns themselves when
+  they pick it up. Therefore:
+  - ticket at `merged` **assigned to the user** → flag: propose unassigning;
+  - ticket at `merged` **unassigned** → correct, no flag (do NOT propose assigning the author);
+  - moving a ticket to `merged` as part of an approved write → unassign in the same write with
+    `_links: { assignee: { href: null } }` (verified 2026-12-22: an unassigned ticket reports
+    `_links.assignee.href === null`, and sending `href: null` clears it and bumps `updatedAt`;
+    this is the one exception to "only touch the changed field").
+  - For tickets NOT at `merged`, the old rule still holds: user authored the PR and assignee is
+    not them → flag as mis-assigned.
 - Flag without asking too: PR merged but ticket still `new` / 0% done — somebody forgot it.
+- **Version flags** (the payload has NO `_embedded.version`; target versions live in
+  `_links.targetVersions`, an array of `{ href, title }`):
+  - a `closed` or `merged` ticket with **no target version** is a hygiene problem — the fix shipped
+    with nowhere to verify it. Flag and propose assigning the current dev version.
+  - a `merged` ticket whose target version is already `closed`/shipped (older than the current dev
+    version, e.g. < 18.2 while dev is 18.2) should move to a closing status — QA already had its
+    window. Version shipped-ness comes from `search_versions({ name })` → `status`.
+  - Verified write shape (2026-12-22): setting a target version sends
+    `_links: { targetVersions: [{ href: '/api/v3/versions/<id>' }] }` — the field **replaces the
+    whole list**, so include any versions to keep. Discover writable fields and allowed version
+    hrefs via `get_work_package_form({ work_package_id })` → `_embedded.schema`.
 
 ## Step 4 — propose the right follow-up status
 
@@ -111,9 +132,11 @@ Decide from **what the PR touched** and **whether the target version has shipped
 Per-ticket table, every row clickable, with the PR it came from:
 
 ```
-| Ticket (link) | PR (link) | current status | proposed status | why |
+| Ticket (link) | Ticket title | PR (link) | current status | proposed status | why |
 ```
 
+- **Every row must carry the ticket's subject** (from the work package payload) — the human reads
+  the table in the chat and should not have to open the browser to know what a ticket is about.
 - Ticket link: `https://community.openproject.org/wp/<DISPLAY-ID>` (e.g. `/wp/AA-255`).
 - PR link: `https://github.com/opf/openproject/pull/<number>`.
 - Separate **my PRs** from **involved only**; name the tickets already correctly closed so the
